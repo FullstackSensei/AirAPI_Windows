@@ -141,14 +141,7 @@ static int parse_report(AirDataPacket* packet, int size, air_sample* out_sample)
 	out_sample->ang_vel[1] = (float)vel_y * vel_m / vel_d;
 	out_sample->ang_vel[2] = (float)vel_z * vel_m / vel_d;
 
-	ang_vel[0] = out_sample->ang_vel[0];
-	ang_vel[1] = out_sample->ang_vel[1];
-	ang_vel[2] = out_sample->ang_vel[2];
-
-	accel_vec[0] = out_sample->accel[0];
-	accel_vec[1] = out_sample->accel[1];
-	accel_vec[2] = out_sample->accel[2];
-
+	
 
 
 	int32_t accel_m = pack16bit_signed(packet->acceleration_multiplier);
@@ -173,6 +166,15 @@ static int parse_report(AirDataPacket* packet, int size, air_sample* out_sample)
 	out_sample->mag[1] = (float)magnet_y * magnet_m / magnet_d;
 	out_sample->mag[2] = (float)magnet_z * magnet_m / magnet_d;
 
+	mtx.lock();
+	ang_vel[0] = out_sample->ang_vel[0];
+	ang_vel[1] = out_sample->ang_vel[1];
+	ang_vel[2] = out_sample->ang_vel[2];
+
+	accel_vec[0] = out_sample->accel[0];
+	accel_vec[1] = out_sample->accel[1];
+	accel_vec[2] = out_sample->accel[2];
+	mtx.unlock();
 
 	return 1;
 }
@@ -290,8 +292,9 @@ DWORD WINAPI track(LPVOID lpParam) {
 		
 		FusionVector accelerometer = { sample.accel[0], sample.accel[1], sample.accel[2] };
 
+		mtx.lock();
 		airTimestamp = sample.tick;
-
+		mtx.unlock();
 		//FusionVector gyroscope = { ang_vel[0], ang_vel[1], ang_vel[2] }; // replace this with actual gyroscope data in degrees/s
 		//FusionVector accelerometer = { accel_vec[0], accel_vec[1], accel_vec[2] }; // replace this with actual accelerometer data in g
 
